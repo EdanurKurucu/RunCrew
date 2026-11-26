@@ -1,28 +1,34 @@
-# RunCrew
+RunCrew
+RunCrew er en mobilapp, der gør det lettere at finde og arrangere lokale løbe- og gåture. Brugerne kan se aktivitetens område, distance, tempo og tidspunkt, før de beslutter, om de vil deltage.
+Funktioner
+- Se kommende løbe- og gåaktiviteter fra Firebase Realtime Database.
+- Søge i aktiviteter efter titel, type, område, distance, tempo og tidspunkt.
+- Oprette en aktivitet og vælge mødested på kortet.
+- Se aktivitetens mødested på et kort og åbne rutevejledning.
+- Tilmeldes og afmeldes aktiviteter.
+- Se deltagerantal og egne tilmeldinger.
 
-RunCrew er en mobilapplikation udviklet i React Native med Expo. Formålet med appen er at gøre det lettere for brugere at finde løbe- og gåaktiviteter og være aktive sammen med andre.
 
-## Funktioner
-
-- Se kommende løbe- og gåaktiviteter
-- Se information om aktivitet, tempo og tidspunkt
-- Se detaljer om den enkelte aktivitet
-- Søge efter aktiviteter ud fra område og tidspunkt
-- Deltage i og afmelde aktiviteter
-- Se tilmeldte aktiviteter under "Mine aktiviteter"
-- Gemme tilmeldinger med AsyncStorage, så de huskes, når appen lukkes
-- Navigation mellem fire forskellige screens
-
-## Teknologier
-
-- React Native
-- Expo
+Teknologier
+- React Native og Expo
 - React Navigation
-- AsyncStorage
-- JavaScript
+- Firebase Realtime Database
+- react-native-maps til kort og markører
+- expo-location til at finde områder på kortet
+- AsyncStorage til at gemme et anonymt ID for appinstallationen
 
-## Demovideo
+Start projektet
+Installer projektets pakker:
+npm install
 
-Se en demonstration af RunCrew G2 på YouTube:
-https://youtube.com/shorts/2dS6Dl2L1hA?feature=share
+Start derefter Expo:
+npx expo start
+
+
+Begrænsninger i MVP'en
+- Brugeren logger ikke ind med en personlig konto. Tilmeldinger knyttes til et anonymt ID på den enkelte installation.
+- Aktiviteter, der mangler koordinater i Firebase, kan ikke vise et præcist mødested på kortet. Nye aktiviteter gemmer koordinater, når arrangøren vælger et mødested.
+- Appen er en MVP og er ikke klar til kommerciel lancering uden videre arbejde med blandt andet konti, sikkerhed og drift.
+
+Demovideo
 

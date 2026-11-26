@@ -1,0 +1,25 @@
+{
+  "Activities": {
+    "run1": {
+      "title": "5 km ved Søerne",
+      "type": "Løb",
+      "pace": "6:00 min/km",
+      "time": "Mandag kl. 17:00",
+      "location": "Søerne"
+    },
+    "run2": {
+      "title": "4 km i Frederiksberg Have",
+      "type": "Gåtur",
+      "pace": "Roligt tempo",
+      "time": "Onsdag kl. 18:00",
+      "location": "Frederiksberg"
+    },
+    "run3": {
+      "title": "10 km ved Amager Strand",
+      "type": "Løb",
+      "pace": "6:15 min/km",
+      "time": "Lørdag kl. 10:00",
+      "location": "Amager Strand"
+    }
+  }
+}

@@ -3,61 +3,89 @@ import { StyleSheet } from 'react-native';
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F4F7F5',
-    padding: 20,
+    backgroundColor: '#F3F7F2',
+    paddingHorizontal: 20,
+    paddingTop: 22,
   },
 
   title: {
-    fontSize: 28,
-    fontWeight: 'bold',
+    fontSize: 30,
+    fontWeight: '800',
     color: '#1B4332',
-    marginBottom: 10,
+    letterSpacing: -0.5,
+    marginBottom: 12,
   },
 
   subtitle: {
     fontSize: 16,
-    color: '#555555',
-    marginBottom: 20,
+    lineHeight: 24,
+    color: '#5F6F64',
+    marginBottom: 22,
   },
 
   card: {
     backgroundColor: '#FFFFFF',
-    padding: 18,
-    marginBottom: 15,
-    borderRadius: 15,
-
-    shadowColor: '#000000',
+    padding: 19,
+    marginBottom: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E5ECE5',
+    shadowColor: '#183B2B',
     shadowOffset: {
       width: 0,
-      height: 2,
+      height: 3,
     },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    shadowOpacity: 0.07,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
   cardTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 19,
+    fontWeight: '700',
     color: '#1B4332',
-    marginBottom: 6,
+    lineHeight: 25,
+    marginBottom: 8,
   },
 
   text: {
     fontSize: 15,
-    color: '#444444',
-    marginBottom: 5,
+    lineHeight: 21,
+    color: '#46544A',
+    marginBottom: 6,
   },
 
-  // NYT I G2: Styling til søgefeltet
   searchInput: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#B7C9BE',
-    borderRadius: 10,
-    padding: 12,
+    borderColor: '#D8E3D9',
+    borderRadius: 14,
+    paddingHorizontal: 15,
+    paddingVertical: 13,
     fontSize: 16,
-    marginBottom: 15,
+    marginBottom: 14,
     color: '#1B4332',
+  },
+
+  helperText: {
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#68786C',
+    marginBottom: 10,
+  },
+
+  accentPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#E7F0E6',
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+
+  accentPillText: {
+    color: '#1B4332',
+    fontSize: 13,
+    fontWeight: '700',
   },
 });
 
