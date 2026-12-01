@@ -1,155 +1,93 @@
-import React from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Icon from '../components/Icon';
 import styles from '../styles';
 
+const photos = [
+  { image: require('../assets/crew-motion.png'), label: 'Løbehold ved Søerne' },
+];
+
 export default function HomeScreen({ navigation }) {
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const { height, width } = useWindowDimensions();
+  const heroHeight = Math.max(290, Math.min(height * 0.53, width * 1.3, 490));
+
   return (
-    <View style={styles.container}>
-      <View style={homeStyles.hero}>
-        <Text style={homeStyles.brand}>RunCrew</Text>
-
-        <View style={homeStyles.eyebrow}>
-          <Text style={homeStyles.eyebrowText}>LØB SAMMEN, NÅR DET PASSER DIG</Text>
+    <SafeAreaView style={home.screen} edges={['top', 'left', 'right']}>
+      <ScrollView contentContainerStyle={home.content}>
+        <View style={home.header}>
+          <View style={home.brandRow} accessible accessibilityLabel="RunCrew">
+            <View style={home.monogram}>
+              <Text style={home.monogramText}>RC</Text>
+            </View>
+            <Text style={home.brand}>RUN<Text style={home.brandCrew}>CREW</Text></Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Min profil"
+            onPress={() => navigation.navigate('Profile')}
+            style={({ pressed }) => [home.profile, pressed && styles.pressed]}
+          >
+            <Icon name="user" size={27} />
+          </Pressable>
         </View>
-
-        <Text style={homeStyles.title}>Find din næste løbetur</Text>
-        <Text style={homeStyles.subtitle}>
-          Mød andre i dit område, og find en løbe- eller gåtur, der passer til
-          dit tempo og din hverdag.
-        </Text>
-
-        <View style={homeStyles.tags}>
-          <Text style={homeStyles.tag}>Løb</Text>
-          <Text style={homeStyles.dot}>·</Text>
-          <Text style={homeStyles.tag}>Gåture</Text>
-          <Text style={homeStyles.dot}>·</Text>
-          <Text style={homeStyles.tag}>Lokalt fællesskab</Text>
-        </View>
-      </View>
-
-      <View style={homeStyles.actions}>
+        <ImageBackground source={photos[photoIndex].image} style={[home.hero, { minHeight: heroHeight }]}>
+          <View style={home.scrim} />
+          <Text style={home.title}>{'Find din\nnæste tur'}</Text>
+          <View style={home.photoControls}>
+            {photos.map((photo, index) => (
+              <Pressable
+                key={photo.label}
+                accessibilityRole="button"
+                accessibilityLabel={photo.label}
+                accessibilityState={{ selected: photoIndex === index }}
+                onPress={() => setPhotoIndex(index)}
+                style={home.photoButton}
+              >
+                <View style={[home.photoDot, photoIndex === index && home.photoDotActive]} />
+              </Pressable>
+            ))}
+          </View>
+        </ImageBackground>
         <Pressable
-          style={({ pressed }) => [
-            homeStyles.primaryButton,
-            pressed && homeStyles.pressedButton,
-          ]}
+          accessibilityRole="button"
           onPress={() => navigation.navigate('Runs')}
-          accessibilityRole="button"
+          style={({ pressed }) => [styles.primaryButton, home.primary, pressed && styles.pressed]}
         >
-          <Text style={homeStyles.primaryButtonText}>Se aktiviteter</Text>
-          <Text style={homeStyles.arrow}>›</Text>
+          <Text style={home.buttonText}>Find en tur  →</Text>
         </Pressable>
-
         <Pressable
-          style={({ pressed }) => [
-            homeStyles.secondaryButton,
-            pressed && homeStyles.pressedButton,
-          ]}
-          onPress={() => navigation.navigate('MyActivities')}
           accessibilityRole="button"
+          onPress={() => navigation.navigate('MyActivities')}
+          style={({ pressed }) => [home.secondary, pressed && styles.pressed]}
         >
-          <Text style={homeStyles.secondaryButtonText}>Mine aktiviteter</Text>
+          <Text style={home.buttonText}>Mine aktiviteter</Text>
+          <Text style={home.buttonText} accessible={false}>›</Text>
         </Pressable>
-      </View>
-    </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const homeStyles = StyleSheet.create({
-  hero: {
-    backgroundColor: '#E7F0E6',
-    borderRadius: 24,
-    padding: 24,
-    marginTop: 18,
-    marginBottom: 22,
-  },
-  brand: {
-    color: '#173E2D',
-    fontSize: 25,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-    marginBottom: 16,
-  },
-  eyebrow: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#D6E6D5',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    marginBottom: 22,
-  },
-  eyebrowText: {
-    color: '#315B43',
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.6,
-  },
-  title: {
-    color: '#173E2D',
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: '800',
-    letterSpacing: -0.7,
-    marginBottom: 12,
-  },
-  subtitle: {
-    color: '#53685A',
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  tags: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    marginTop: 22,
-  },
-  tag: {
-    color: '#315B43',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  dot: {
-    color: '#8AA38F',
-    fontSize: 18,
-    marginHorizontal: 8,
-  },
-  actions: {
-    gap: 12,
-  },
-  primaryButton: {
-    minHeight: 58,
-    borderRadius: 16,
-    backgroundColor: '#1B4332',
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  primaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  arrow: {
-    color: '#FFFFFF',
-    fontSize: 28,
-    lineHeight: 30,
-  },
-  secondaryButton: {
-    minHeight: 56,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#B7CCBA',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryButtonText: {
-    color: '#1B4332',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  pressedButton: {
-    opacity: 0.82,
-  },
+const home = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#F4F6FA' },
+  content: { paddingBottom: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 19, paddingRight: 12, paddingVertical: 8 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  monogram: { backgroundColor: '#FFFFFF', width: 43, height: 43, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  monogramText: { color: '#121B34', fontSize: 22, fontWeight: '900', fontStyle: 'italic', letterSpacing: -1.7 },
+  brand: { fontSize: 28, color: '#121B34', fontWeight: '900', letterSpacing: -1.3, flexShrink: 1 },
+  brandCrew: { fontWeight: '700' },
+  photoControls: { position: 'absolute', right: 12, top: 12, flexDirection: 'row', backgroundColor: '#121B34', borderRadius: 24 },
+  photoButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  photoDot: { width: 9, height: 9, borderRadius: 5, backgroundColor: '#F4F6FA' },
+  photoDotActive: { backgroundColor: '#DAFC58' },
+  profile: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  hero: { justifyContent: 'flex-end', backgroundColor: '#121B34' },
+  scrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(9, 17, 36, 0.23)' },
+  title: { color: '#FFFFFF', fontSize: 53, fontWeight: '900', letterSpacing: -2.7, paddingHorizontal: 21, paddingTop: 32, paddingBottom: 43, textShadowColor: '#121B34', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 },
+  primary: { marginHorizontal: 14, marginTop: -28, minHeight: 56 },
+  secondary: { marginHorizontal: 15, marginTop: 12, minHeight: 53, borderRadius: 12, borderWidth: 1, borderColor: '#121B34', paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  buttonText: { fontSize: 20, fontWeight: '900', color: '#121B34' },
 });

@@ -14,6 +14,7 @@ import { get, ref, remove } from 'firebase/database';
 
 import { db } from '../database/firebase';
 import styles from '../styles';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function MyActivitiesScreen({ navigation }) {
   const [activities, setActivities] = useState([]);
@@ -106,7 +107,7 @@ export default function MyActivitiesScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <Text style={styles.title}>Mine aktiviteter</Text>
 
       {activities.length === 0 ? (
@@ -139,12 +140,12 @@ export default function MyActivitiesScreen({ navigation }) {
               <Button
                 title="Afmeld aktivitet"
                 onPress={() => removeActivity(item.id)}
-                color="#1B4332"
+                color="#121B34"
               />
             </View>
           )}
         />
       )}
-    </View>
+    </SafeAreaView>
   );
 }

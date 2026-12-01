@@ -11,12 +11,15 @@ import {
   Alert,
   Platform,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 import { onValue, push, ref } from 'firebase/database';
 
 import { db } from '../database/firebase';
 import styles from '../styles';
+import Icon from '../components/Icon';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const defaultRegion = {
   latitude: 55.6761,
@@ -27,6 +30,7 @@ const defaultRegion = {
 
 export default function RunsScreen({ navigation }) {
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState(null);
   const [runs, setRuns] = useState([]);
   const [participantCounts, setParticipantCounts] = useState({});
 
@@ -167,7 +171,14 @@ export default function RunsScreen({ navigation }) {
     };
 
     try {
-      await push(ref(db, 'Activities'), newActivity);
+      const organizerName = await AsyncStorage.getItem('runcrewDisplayName');
+      if (!organizerName) {
+        setModalVisible(false);
+        navigation.navigate('Profile');
+        return;
+      }
+
+      await push(ref(db, 'Activities'), { ...newActivity, organizerName });
 
       setTitle('');
       setLocation('');
@@ -187,6 +198,8 @@ export default function RunsScreen({ navigation }) {
   const searchText = search.toLocaleLowerCase('da-DK').trim();
 
   const filteredRuns = runs.filter((run) => {
+    if (typeFilter && run.type !== typeFilter) return false;
+
     return (
       (run.title || '').toLocaleLowerCase('da-DK').includes(searchText) ||
       (run.type || '').toLocaleLowerCase('da-DK').includes(searchText) ||
@@ -198,17 +211,36 @@ export default function RunsScreen({ navigation }) {
   });
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Kommende aktiviteter</Text>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
+      <Text style={[styles.title, screenStyles.title]}>Find en tur</Text>
 
-      <TextInput
-        style={styles.searchInput}
-        placeholder="Søg efter område eller aktivitet..."
-        value={search}
-        onChangeText={setSearch}
-        autoCorrect={false}
-        clearButtonMode="while-editing"
-      />
+      <View style={screenStyles.search}>
+        <Icon name="search" size={21} />
+        <TextInput
+          style={screenStyles.searchText}
+          accessibilityLabel="Søg efter område eller aktivitet"
+          placeholder="Søg på område"
+          placeholderTextColor="#53617A"
+          value={search}
+          onChangeText={setSearch}
+          autoCorrect={false}
+          clearButtonMode="while-editing"
+        />
+      </View>
+
+      <View style={screenStyles.filters}>
+        {[null, 'Løb', 'Gåtur'].map((type) => (
+          <Pressable
+            key={type ?? 'all'}
+            accessibilityRole="button"
+            accessibilityState={{ selected: typeFilter === type }}
+            onPress={() => setTypeFilter(type)}
+            style={[styles.accentPill, screenStyles.filter, typeFilter === type && screenStyles.activeFilter]}
+          >
+            <Text style={styles.accentPillText}>{type ?? 'Alle'}</Text>
+          </Pressable>
+        ))}
+      </View>
 
       <Pressable
         style={({ pressed }) => [
@@ -221,12 +253,8 @@ export default function RunsScreen({ navigation }) {
         }}
         accessibilityRole="button"
       >
-        <Text style={screenStyles.createButtonText}>＋  Opret aktivitet</Text>
+        <Text style={screenStyles.createButtonText}>＋  Opret tur</Text>
       </Pressable>
-
-      <Text style={screenStyles.resultCount}>
-        {filteredRuns.length} aktiviteter fundet
-      </Text>
 
       <FlatList
         data={filteredRuns}
@@ -238,32 +266,43 @@ export default function RunsScreen({ navigation }) {
           </Text>
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{item.title}</Text>
-            <Text style={styles.text}>Aktivitet: {item.type}</Text>
-            <Text style={styles.text}>Område: {item.location}</Text>
-            {item.distance ? (
-              <Text style={styles.text}>Distance: {item.distance}</Text>
-            ) : null}
-            <Text style={styles.text}>Tempo: {item.pace}</Text>
-            <Text style={styles.text}>Tidspunkt: {item.time}</Text>
-            <Text style={styles.text}>
-              Tilmeldte: {participantCounts[item.id] || 0}
-            </Text>
-
-            <Pressable
-              style={({ pressed }) => [
-                screenStyles.viewButton,
-                pressed && screenStyles.pressedButton,
-              ]}
-              onPress={() =>
-                navigation.navigate('RunDetails', { run: item })
-              }
-              accessibilityRole="button"
-            >
-              <Text style={screenStyles.viewButtonText}>Se aktivitet  ›</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('RunDetails', { run: item })}
+            style={({ pressed }) => [
+              styles.card,
+              screenStyles.activityCard,
+              item.type === 'Gåtur' && screenStyles.walkCard,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={screenStyles.cardHeading}>
+              <Text style={[styles.cardTitle, screenStyles.activityTitle]}>{item.title}</Text>
+              <Text style={screenStyles.arrow} accessible={false}>›</Text>
+            </View>
+            <View style={screenStyles.meta}>
+              <Icon name="calendar" size={18} />
+              <Text style={screenStyles.metaText}>{item.time}</Text>
+            </View>
+            <View style={screenStyles.metrics}>
+              {item.distance ? (
+                <View style={screenStyles.meta}>
+                  <Icon name="pin" size={18} />
+                  <Text accessibilityLabel={`Distance: ${item.distance}`} style={screenStyles.metaText}>{item.distance}</Text>
+                </View>
+              ) : null}
+              {item.pace ? (
+                <View style={screenStyles.meta}>
+                  <Icon name="timer" size={18} />
+                  <Text accessibilityLabel={`Tempo: ${item.pace}`} style={screenStyles.metaText}>{item.pace}</Text>
+                </View>
+              ) : null}
+            </View>
+            <View style={screenStyles.meta}>
+              <Icon name="crew" size={18} />
+              <Text style={screenStyles.metaText}>{participantCounts[item.id] || 0} tilmeldte</Text>
+            </View>
+          </Pressable>
         )}
       />
 
@@ -328,7 +367,7 @@ export default function RunsScreen({ navigation }) {
                 }
                 onPress={searchAreaOnMap}
                 disabled={searchingArea}
-                color="#1B4332"
+                color="#121B34"
               />
 
               <Text style={modalStyles.label}>
@@ -383,7 +422,7 @@ export default function RunsScreen({ navigation }) {
               <Button
                 title="Gem aktivitet"
                 onPress={handleCreateActivity}
-                color="#1B4332"
+                color="#121B34"
               />
 
               <View style={modalStyles.cancelButton}>
@@ -397,7 +436,7 @@ export default function RunsScreen({ navigation }) {
           </View>
         </View>
       </Modal>
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -429,17 +468,17 @@ const modalStyles = {
     padding: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#1B4332',
+    borderColor: '#121B34',
     borderRadius: 8,
   },
   selectedType: {
-    backgroundColor: '#1B4332',
+    backgroundColor: '#DAFC58',
   },
   typeText: {
-    color: '#1B4332',
+    color: '#121B34',
   },
   selectedTypeText: {
-    color: 'white',
+    color: '#121B34',
   },
   map: {
     width: '100%',
@@ -455,7 +494,7 @@ const modalStyles = {
 const screenStyles = {
   createButton: {
     minHeight: 52,
-    backgroundColor: '#1B4332',
+    backgroundColor: '#121B34',
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
@@ -466,25 +505,20 @@ const screenStyles = {
     fontSize: 16,
     fontWeight: '700',
   },
-  resultCount: {
-    color: '#617267',
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 12,
-  },
-  viewButton: {
-    minHeight: 46,
-    backgroundColor: '#E7F0E6',
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-  },
-  viewButtonText: {
-    color: '#1B4332',
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  title: { fontSize: 41, marginBottom: 16 },
+  search: { backgroundColor: '#E4E8F1', borderRadius: 13, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 13, gap: 10, marginBottom: 12 },
+  searchText: { flex: 1, minHeight: 46, paddingVertical: 9, color: '#121B34', fontSize: 16 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+  filter: { paddingVertical: 11, paddingHorizontal: 16 },
+  activeFilter: { backgroundColor: '#DAFC58' },
+  activityCard: { borderLeftWidth: 8, borderLeftColor: '#DAFC58', borderRadius: 13, padding: 14, gap: 5 },
+  walkCard: { borderLeftColor: '#3759DD' },
+  cardHeading: { flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
+  activityTitle: { flex: 1 },
+  arrow: { fontSize: 24, color: '#121B34', lineHeight: 25 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 5 },
+  meta: { flexDirection: 'row', gap: 7, alignItems: 'center' },
+  metaText: { color: '#121B34', fontSize: 15, flexShrink: 1 },
   pressedButton: {
     opacity: 0.78,
   },

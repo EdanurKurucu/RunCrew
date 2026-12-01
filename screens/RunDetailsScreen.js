@@ -1,24 +1,37 @@
 import React, { useState, useEffect } from 'react';
 import {
   View,
+  ScrollView,
+  Pressable,
   Text,
   Button,
   Alert,
   Linking,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ref, get, set, remove } from 'firebase/database';
+import { ref, get, onValue, set, remove } from 'firebase/database';
 import MapView, { Marker } from 'react-native-maps';
 
 import { db } from '../database/firebase';
 import styles from '../styles';
 
-export default function RunDetailsScreen({ route }) {
+export default function RunDetailsScreen({ route, navigation }) {
   const { run } = route.params;
 
   const [joined, setJoined] = useState(false);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState(null);
+  const [participants, setParticipants] = useState(null);
+  const [participantsUnavailable, setParticipantsUnavailable] = useState(false);
+
+  useEffect(() => onValue(
+    ref(db, `Participants/${run.id}`),
+    (snapshot) => {
+      setParticipants(Object.entries(snapshot.val() || {}));
+      setParticipantsUnavailable(false);
+    },
+    () => setParticipantsUnavailable(true)
+  ), [run.id]);
 
   const hasCoordinates =
     run.latitude != null &&
@@ -111,7 +124,14 @@ export default function RunDetailsScreen({ route }) {
         setJoined(false);
         Alert.alert('Afmeldt', 'Du har afmeldt aktiviteten.');
       } else {
+        const displayName = await AsyncStorage.getItem('runcrewDisplayName');
+        if (!displayName) {
+          navigation.navigate('Profile');
+          return;
+        }
+
         await set(participantRef, {
+          displayName,
           userId,
           activityId: run.id,
           activityTitle: run.title,
@@ -155,11 +175,12 @@ export default function RunDetailsScreen({ route }) {
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 36 }}>
       <Text style={styles.title}>{run.title}</Text>
 
       <View style={styles.card}>
         <Text style={styles.text}>Aktivitet: {run.type}</Text>
+        <Text style={styles.text}>Arrangør · {run.organizerName || 'Ikke angivet'}</Text>
         <Text style={styles.text}>Tempo: {run.pace}</Text>
         {run.distance ? (
           <Text style={styles.text}>Distance: {run.distance}</Text>
@@ -190,7 +211,7 @@ export default function RunDetailsScreen({ route }) {
             <Button
               title="Find vej"
               onPress={openDirections}
-              color="#1B4332"
+              color="#121B34"
             />
           </>
         ) : (
@@ -199,24 +220,46 @@ export default function RunDetailsScreen({ route }) {
           </Text>
         )}
 
-        <Button
-          title={
-            loading
-              ? 'Indlæser...'
-              : joined
-                ? 'Afmeld aktivitet'
-                : 'Deltag'
-          }
+        <Text style={styles.cardTitle}>Tilmeldte</Text>
+        {participantsUnavailable ? (
+          <Text style={styles.text}>Deltagerlisten kunne ikke hentes.</Text>
+        ) : participants === null ? (
+          <Text style={styles.text}>Indlæser deltagere…</Text>
+        ) : participants.length === 0 ? (
+          <Text style={styles.text}>Ingen tilmeldte endnu.</Text>
+        ) : (
+          participants.map(([id, participant]) => (
+            <Text key={id} style={styles.text}>{participant?.displayName || 'Deltager uden visningsnavn'}</Text>
+          ))
+        )}
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: loading }}
           onPress={handleParticipation}
           disabled={loading}
-          color="#1B4332"
-        />
+          style={({ pressed }) => [mapStyles.joinButton, (pressed || loading) && styles.pressed]}
+        >
+          <Text style={mapStyles.joinText}>
+            {loading ? 'Indlæser…' : joined ? 'Afmeld aktivitet' : 'Deltag'}
+          </Text>
+        </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const mapStyles = {
+  joinButton: {
+    backgroundColor: '#DAFC58',
+    borderRadius: 14,
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    padding: 12,
+  },
+  joinText: { color: '#121B34', fontSize: 17, fontWeight: '800' },
   mapContainer: {
     height: 220,
     width: '100%',
