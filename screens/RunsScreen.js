@@ -1,19 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Button,
-  FlatList,
-  TextInput,
-  Modal,
-  ScrollView,
-  Pressable,
-  Alert,
-  Platform,
-} from 'react-native';
+import { View, Text, Button, FlatList, TextInput, Modal, ScrollView, Pressable, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MapView, { Marker } from 'react-native-maps';
-import * as Location from 'expo-location';
 import { onValue, push, ref } from 'firebase/database';
 
 import { db } from '../database/firebase';
@@ -21,129 +9,53 @@ import styles from '../styles';
 import Icon from '../components/Icon';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const defaultRegion = {
-  latitude: 55.6761,
-  longitude: 12.5683,
-  latitudeDelta: 0.12,
-  longitudeDelta: 0.12,
-};
+// React Native leverer skærmelementer; Firebase håndterer aktivitetsdata; MapView viser kortet.
+// Standardkortet starter midt i Danmark med koordinater fra undervisningseksemplet.
+const defaultRegion = { latitude: 56.26392, longitude: 9.501785, latitudeDelta: 0.0922, longitudeDelta: 0.0421 };
 
 export default function RunsScreen({ navigation }) {
-  const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState(null);
-  const [runs, setRuns] = useState([]);
-  const [participantCounts, setParticipantCounts] = useState({});
+  // useState gemmer værdier, som skærmen skal huske og vise.
+  const [search, setSearch] = useState(''); // Teksten i søgefeltet på aktivitetslisten.
+  const [typeFilter, setTypeFilter] = useState(null); // Valgt type: løb, gåtur eller alle.
+  const [runs, setRuns] = useState([]); // Aktiviteter hentet fra Firebase.
+  const [participantCounts, setParticipantCounts] = useState({}); // Antal deltagere pr. aktivitet.
 
-  const [modalVisible, setModalVisible] = useState(false);
-  const [activityType, setActivityType] = useState('Løb');
-  const [title, setTitle] = useState('');
-  const [location, setLocation] = useState('');
-  const [distance, setDistance] = useState('');
-  const [pace, setPace] = useState('');
-  const [time, setTime] = useState('');
-  const [selectedCoordinates, setSelectedCoordinates] = useState(null);
-  const [mapRegion, setMapRegion] = useState(defaultRegion);
-  const [searchingArea, setSearchingArea] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false); // Om opret-vinduet er åbent.
+  const [activityType, setActivityType] = useState('Løb'); // Type for den nye aktivitet.
+  const [title, setTitle] = useState(''); // Aktivitetens navn.
+  const [location, setLocation] = useState(''); // Områdenavnet, som vises som tekst.
+  const [distance, setDistance] = useState(''); // Aktivitetens distance.
+  const [pace, setPace] = useState(''); // Aktivitetens tempo.
+  const [time, setTime] = useState(''); // Aktivitetens tidspunkt.
+  const [selectedCoordinates, setSelectedCoordinates] = useState(null); // Mødestedets koordinater; null indtil valgt.
+  const [mapRegion, setMapRegion] = useState(defaultRegion); // Kortets centrum og zoomniveau.
 
+  // useEffect starter Firebase-lytterne, når skærmen åbnes.
   useEffect(() => {
-    const unsubscribeActivities = onValue(
-      ref(db, 'Activities'),
-      (snapshot) => {
-        const data = snapshot.val();
+    // Lytter på Firebase og opdaterer listerne, når data ændres.
+    const unsubscribeActivities = onValue(ref(db, 'Activities'), (snapshot) => {
+      // snapshot.val() henter data; {} betyder en tom liste, hvis databasen er tom.
+      const data = snapshot.val() || {};
+      // Hver Firebase-post får id med, så appen kan åbne den rigtige aktivitet.
+      const activityList = Object.entries(data).map(([id, activity]) => ({ ...activity, id }));
+      setRuns(activityList);
+    }, (error) => console.log('Fejl ved hentning af aktiviteter:', error));
 
-        if (!data) {
-          setRuns([]);
-          return;
-        }
+    const unsubscribeParticipants = onValue(ref(db, 'Participants'), (snapshot) => {
+      const data = snapshot.val() || {};
+      // Bygger en liste over antal deltagere for hver aktivitets id.
+      const counts = {};
+      Object.entries(data).forEach(([id, participants]) => { counts[id] = Object.keys(participants || {}).length; });
+      setParticipantCounts(counts);
+    }, (error) => console.log('Fejl ved hentning af deltagere:', error));
 
-        const activityList = Object.entries(data).map(([id, activity]) => ({
-          ...activity,
-          id,
-        }));
-
-        setRuns(activityList);
-      },
-      (error) => {
-        console.log('Fejl ved hentning af aktiviteter:', error);
-      }
-    );
-
-    const unsubscribeParticipants = onValue(
-      ref(db, 'Participants'),
-      (snapshot) => {
-        const data = snapshot.val() || {};
-        const counts = {};
-
-        Object.entries(data).forEach(([activityId, participants]) => {
-          counts[activityId] = Object.keys(participants || {}).length;
-        });
-
-        setParticipantCounts(counts);
-      },
-      (error) => {
-        console.log('Fejl ved hentning af deltagere:', error);
-      }
-    );
-
-    return () => {
-      unsubscribeActivities();
-      unsubscribeParticipants();
-    };
+    // Stopper lytterne, når skærmen lukkes.
+    return () => { unsubscribeActivities(); unsubscribeParticipants(); };
   }, []);
 
-  const searchAreaOnMap = async () => {
-    if (!location.trim()) {
-      Alert.alert('Skriv et område', 'Skriv fx Nærum eller Søerne først.');
-      return;
-    }
-
-    setSearchingArea(true);
-
-    try {
-      // Android kræver lokationstilladelse før geokodning
-      if (Platform.OS === 'android') {
-        const permission =
-          await Location.requestForegroundPermissionsAsync();
-
-        if (permission.status !== 'granted') {
-          Alert.alert(
-            'Tilladelse mangler',
-            'RunCrew skal have lokationstilladelse for at søge efter området.'
-          );
-          return;
-        }
-      }
-
-      const results = await Location.geocodeAsync(location.trim());
-
-      if (!results || results.length === 0) {
-        Alert.alert(
-          'Område ikke fundet',
-          'Prøv at skrive et mere præcist sted.'
-        );
-        return;
-      }
-
-      const result = results[0];
-      const coordinates = {
-        latitude: result.latitude,
-        longitude: result.longitude,
-      };
-
-      setSelectedCoordinates(coordinates);
-      setMapRegion({
-        ...defaultRegion,
-        ...coordinates,
-      });
-    } catch (error) {
-      console.log('Fejl ved søgning efter område:', error);
-      Alert.alert('Fejl', 'Kunne ikke finde området. Prøv igen.');
-    } finally {
-      setSearchingArea(false);
-    }
-  };
-
+  // Denne funktion validerer formularen og gemmer aktiviteten i Firebase.
   const handleCreateActivity = async () => {
+    // Tjekker, at formularen og mødestedet er udfyldt, før vi gemmer.
     if (
       !title.trim() ||
       !location.trim() ||
@@ -159,6 +71,7 @@ export default function RunsScreen({ navigation }) {
       return;
     }
 
+    // Samler formularens felter og kortets koordinater i ét aktivitetsobjekt.
     const newActivity = {
       title: title.trim(),
       type: activityType,
@@ -166,20 +79,25 @@ export default function RunsScreen({ navigation }) {
       distance: `${distance.trim()} km`,
       pace: pace.trim(),
       time: time.trim(),
+      // Koordinaterne gemmes sammen med aktiviteten i Firebase.
       latitude: selectedCoordinates.latitude,
       longitude: selectedCoordinates.longitude,
     };
 
     try {
+      // Arrangørnavnet hentes fra telefonens lokale lager.
       const organizerName = await AsyncStorage.getItem('runcrewDisplayName');
       if (!organizerName) {
+        // Hvis navn mangler, føres brugeren til profilsiden først.
         setModalVisible(false);
         navigation.navigate('Profile');
         return;
       }
 
+      // push gemmer aktiviteten under en ny unik nøgle i Firebase.
       await push(ref(db, 'Activities'), { ...newActivity, organizerName });
 
+      // Tømmer formularen og lukker vinduet efter en vellykket gemning.
       setTitle('');
       setLocation('');
       setDistance('');
@@ -195,8 +113,10 @@ export default function RunsScreen({ navigation }) {
     }
   };
 
+  // Gør søgeteksten ensartet, så store bogstaver og mellemrum ikke forstyrrer.
   const searchText = search.toLocaleLowerCase('da-DK').trim();
 
+  // Viser kun aktiviteter, der passer til valgt type og søgetekst.
   const filteredRuns = runs.filter((run) => {
     if (typeFilter && run.type !== typeFilter) return false;
 
@@ -210,10 +130,12 @@ export default function RunsScreen({ navigation }) {
     );
   });
 
+  // SafeAreaView holder indholdet inden for telefonens synlige område.
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
       <Text style={[styles.title, screenStyles.title]}>Find en tur</Text>
 
+      {/* Søgefeltet opdaterer search, som filtrerer aktivitetslisten nedenfor. */}
       <View style={screenStyles.search}>
         <Icon name="search" size={21} />
         <TextInput
@@ -228,6 +150,7 @@ export default function RunsScreen({ navigation }) {
         />
       </View>
 
+      {/* Knapperne vælger alle aktiviteter, løb eller gåture. */}
       <View style={screenStyles.filters}>
         {[null, 'Løb', 'Gåtur'].map((type) => (
           <Pressable
@@ -242,6 +165,7 @@ export default function RunsScreen({ navigation }) {
         ))}
       </View>
 
+      {/* Åbner formularen til at oprette en ny tur. */}
       <Pressable
         style={({ pressed }) => [
           screenStyles.createButton,
@@ -256,6 +180,7 @@ export default function RunsScreen({ navigation }) {
         <Text style={screenStyles.createButtonText}>＋  Opret tur</Text>
       </Pressable>
 
+      {/* FlatList viser de aktiviteter, der passer til søgningen og filteret. */}
       <FlatList
         data={filteredRuns}
         keyExtractor={(item) => item.id}
@@ -306,6 +231,7 @@ export default function RunsScreen({ navigation }) {
         )}
       />
 
+      {/* Modal er formularvinduet til at oprette en aktivitet. */}
       <Modal
         visible={modalVisible}
         animationType="slide"
@@ -317,6 +243,7 @@ export default function RunsScreen({ navigation }) {
             <ScrollView keyboardShouldPersistTaps="handled">
               <Text style={styles.title}>Opret aktivitet</Text>
 
+              {/* Brugeren skriver et navn, der beskriver mødestedet. */}
               <Text style={modalStyles.label}>
                 Hvad skal aktiviteten hedde?
               </Text>
@@ -354,34 +281,27 @@ export default function RunsScreen({ navigation }) {
               <Text style={modalStyles.label}>Område eller mødested</Text>
               <TextInput
                 style={styles.searchInput}
-                placeholder="Søg fx Nærum eller Søerne"
+                placeholder="Fx Nærum eller Søerne"
                 value={location}
                 onChangeText={setLocation}
-                onSubmitEditing={searchAreaOnMap}
-                returnKeyType="search"
-              />
-
-              <Button
-                title={
-                  searchingArea ? 'Søger...' : 'Find området på kortet'
-                }
-                onPress={searchAreaOnMap}
-                disabled={searchingArea}
-                color="#121B34"
               />
 
               <Text style={modalStyles.label}>
-                Hold fingeren på kortet for at justere markøren
+                Flyt kortet til stedet, og hold fingeren dér for at sætte markøren.
               </Text>
 
+              {/* MapView viser kortet. langt tryk vælger mødestedets koordinater. */}
+              {/* onRegionChangeComplete gemmer kortets nye centrum efter flytning. */}
               <MapView
                 style={modalStyles.map}
                 region={mapRegion}
                 onRegionChangeComplete={setMapRegion}
                 onLongPress={(event) => {
+                  // Koordinaterne fra trykket bliver mødestedets markør.
                   setSelectedCoordinates(event.nativeEvent.coordinate);
                 }}
               >
+                {/* Vis markøren, når brugeren har valgt koordinater. */}
                 {selectedCoordinates && (
                   <Marker
                     coordinate={selectedCoordinates}
@@ -394,6 +314,7 @@ export default function RunsScreen({ navigation }) {
                 <Text style={styles.text}>Mødested valgt ✓</Text>
               )}
 
+              {/* De næste felter beskriver turens distance, tempo og tidspunkt. */}
               <Text style={modalStyles.label}>Distance</Text>
               <TextInput
                 style={styles.searchInput}
