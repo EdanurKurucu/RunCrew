@@ -32,3 +32,4 @@ npx expo start
 - Appen er en MVP og er ikke klar til kommerciel lancering uden videre arbejde med blandt andet konti, sikkerhed og drift.
 
 # Demovideo
+https://www.youtube.com/shorts/75vvDAaS2OA
