@@ -15,7 +15,6 @@ RunCrew er en mobilapp, der gør det lettere at finde og arrangere lokale løbe-
 - React Navigation
 - Firebase Realtime Database
 - react-native-maps til kort og markører
-- expo-location til at finde områder på kortet
 - AsyncStorage til at gemme et anonymt ID for appinstallationen
 
 # Start projektet
